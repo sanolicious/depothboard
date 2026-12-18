@@ -150,135 +150,75 @@ export function HeroDepthHud() {
 }
 
 /**
- * Side-view CWT silhouette, drawn head-down along +Y (depth).
- * Monofin trails toward surface (top of viewBox); hooded head + mask at bottom.
+ * Single continuous CWT silhouette (head-down along +Y).
+ * One filled outline: monofin → legs → torso/arms → hood/mask tip.
  */
 function HeroDiverSilhouette({ className = "" }: { className?: string }) {
   const uid = useId().replace(/:/g, "");
-  const gBody = `hd-body-${uid}`;
-  const gFin = `hd-fin-${uid}`;
-  const gSuit = `hd-suit-${uid}`;
+  const fill = `hd-fill-${uid}`;
+  const sheen = `hd-sheen-${uid}`;
 
   return (
     <svg
       className={className}
-      viewBox="0 0 72 180"
+      viewBox="0 0 80 200"
       aria-hidden="true"
       focusable="false"
     >
       <defs>
-        <linearGradient id={gBody} x1="15%" y1="10%" x2="90%" y2="90%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
-          <stop offset="50%" stopColor="#d2ebf2" stopOpacity="0.94" />
-          <stop offset="100%" stopColor="#7eafbd" stopOpacity="0.82" />
+        <linearGradient id={fill} x1="18%" y1="0%" x2="82%" y2="100%">
+          <stop offset="0%" stopColor="#f7fcfe" stopOpacity="0.42" />
+          <stop offset="28%" stopColor="#dff1f6" stopOpacity="0.92" />
+          <stop offset="62%" stopColor="#c5e4ee" stopOpacity="0.96" />
+          <stop offset="100%" stopColor="#8eb9c8" stopOpacity="0.88" />
         </linearGradient>
-        <linearGradient id={gSuit} x1="40%" y1="0%" x2="60%" y2="100%">
-          <stop offset="0%" stopColor="#eef7fa" stopOpacity="0.96" />
-          <stop offset="100%" stopColor="#8fb9c7" stopOpacity="0.88" />
-        </linearGradient>
-        <linearGradient id={gFin} x1="50%" y1="100%" x2="50%" y2="0%">
-          <stop offset="0%" stopColor="#2bb7cc" stopOpacity="0.65" />
-          <stop offset="40%" stopColor="#a8e0ea" stopOpacity="0.8" />
-          <stop offset="100%" stopColor="#f5fcfe" stopOpacity="0.4" />
+        <linearGradient id={sheen} x1="35%" y1="8%" x2="68%" y2="92%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.55" />
+          <stop offset="45%" stopColor="#ffffff" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      {/* Monofin — wide competition blade trailing to surface */}
+      {/*
+        One continuous organic outline — monofin flares into a single tapering
+        body and hood tip (no stacked segments / forked appendages).
+      */}
       <path
-        d="M36 2C18 10 8 28 10 48c8-5 16-9 26-11 10 2 18 6 26 11 2-20-8-38-26-46Z"
-        fill={`url(#${gFin})`}
+        fill={`url(#${fill})`}
+        d="
+          M40 3
+          C24 6 11 18 8 34
+          C6 44 12 52 22 54
+          C27 56 30 62 31 74
+          C32 96 32.5 120 33 140
+          C33.5 152 34.5 164 36 174
+          C37 182 38.5 190 40 196
+          C41.5 190 43 182 44 174
+          C45.5 164 46.5 152 47 140
+          C47.5 120 48 96 49 74
+          C50 62 53 56 58 54
+          C68 52 74 44 72 34
+          C69 18 56 6 40 3
+          Z
+        "
       />
       <path
-        d="M36 10c-9 5-15 16-14 30 5-3 10-6 14-7 4 1 9 4 14 7 1-14-5-25-14-30Z"
-        fill="#e7f5f9"
-        opacity="0.5"
+        fill={`url(#${sheen})`}
+        d="
+          M40 16
+          C35.5 22 34 40 33.5 66
+          C33 100 33.5 132 35 158
+          C36 172 38 184 40 192
+          C42 184 44 172 45 158
+          C46.5 132 47 100 46.5 66
+          C46 40 44.5 22 40 16
+          Z
+        "
+        opacity="0.4"
       />
-      {/* Fin rail / spine */}
-      <path
-        d="M36 12v36"
-        stroke="#9fd0dc"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        opacity="0.7"
-      />
-
-      {/* Ankle pocket into monofin */}
-      <path
-        d="M30 44c1 10 1.4 18 1.6 24h9c.2-6 .6-14 1.6-24-2.4-1-8-1-12.2 0Z"
-        fill={`url(#${gSuit})`}
-      />
-
-      {/* Legs (streamlined, together) */}
-      <path
-        d="M28.5 66c1.2 18 1.8 32 2.2 42h10.6c.4-10 1-24 2.2-42-2.6-1.4-12.4-1.4-15 0Z"
-        fill={`url(#${gSuit})`}
-      />
-
-      {/* Hips + torso */}
-      <path
-        d="M24 104c1.8 16 2.8 28 3.2 38h17.6c.4-10 1.4-22 3.2-38-3.6-2.2-20.4-2.2-24 0Z"
-        fill={`url(#${gSuit})`}
-      />
-      {/* Chest highlight */}
-      <path
-        d="M29 106c.9 12 1.4 22 1.7 30h10.6c.3-8 .8-18 1.7-30-2-1-12-1-14 0Z"
-        fill="#ffffff"
-        opacity="0.22"
-      />
-
-      {/* Arms glued in streamline along the flanks (not akimbo) */}
-      <path
-        d="M25.5 108v28"
-        fill="none"
-        stroke={`url(#${gBody})`}
-        strokeWidth="3.4"
-        strokeLinecap="round"
-        opacity="0.95"
-      />
-      <path
-        d="M46.5 108v28"
-        fill="none"
-        stroke={`url(#${gBody})`}
-        strokeWidth="3.4"
-        strokeLinecap="round"
-        opacity="0.95"
-      />
-
-      {/* Neck */}
-      <path
-        d="M32 140c.35 5 .5 8 .65 11h6.7c.15-3 .3-6 .65-11-1.4-.7-6.2-.7-8 0Z"
-        fill={`url(#${gSuit})`}
-      />
-
-      {/* Hood */}
-      <path
-        d="M27 148c1.5-6 5.5-10 9-11 3.5 1 7.5 5 9 11-2.8 2.2-12.4 2.2-18 0Z"
-        fill={`url(#${gBody})`}
-      />
-      {/* Head / face block pointing to depth */}
-      <ellipse cx="36" cy="158" rx="9.5" ry="12" fill={`url(#${gBody})`} />
-      {/* Low-volume mask */}
-      <path
-        d="M28.5 156.5c1.2 4.5 4.2 7.5 7.5 8.2 3.3-.7 6.3-3.7 7.5-8.2-2.4-1.8-10.2-1.8-15 0Z"
-        fill="#08141c"
-        opacity="0.62"
-      />
-      <ellipse cx="36" cy="157.5" rx="5.2" ry="3.6" fill="#8ec9d8" opacity="0.55" />
-      <path
-        d="M33.2 156.2h5.6"
-        stroke="#f2fbfe"
-        strokeWidth="1"
-        strokeLinecap="round"
-        opacity="0.75"
-      />
-      {/* Lanyard hint toward the line */}
-      <path
-        d="M27 128H18"
-        stroke="#b7dce6"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        opacity="0.55"
-      />
+      {/* Integrated mask glint on leading tip */}
+      <ellipse cx="40" cy="184" rx="3.6" ry="2.8" fill="#071018" opacity="0.45" />
+      <ellipse cx="40" cy="183.5" rx="2.1" ry="1.3" fill="#c5eaf3" opacity="0.55" />
     </svg>
   );
 }
