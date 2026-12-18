@@ -410,22 +410,37 @@ table { border-collapse: collapse; width: 100%; }
   transform: translateY(-50%);
   will-change: top;
 }
-.hero-hud__diver {
+.hero-hud__diver-orient {
   position: relative;
   z-index: 2;
-  width: 44px;
-  height: 110px;
   flex: none;
-  margin-left: 2px;
+  width: 54px;
+  height: 136px;
+  margin-left: 0;
+  display: grid;
+  place-items: center;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  transition: none;
+}
+.hero-hud__diver-orient.is-turning {
+  filter: drop-shadow(0 0 16px rgba(60, 200, 220, 0.4));
+}
+.hero-hud__diver {
+  width: 54px;
+  height: 136px;
   filter:
     drop-shadow(0 12px 20px rgba(0, 0, 0, 0.58))
     drop-shadow(0 0 12px rgba(60, 200, 220, 0.28));
   animation: hero-diver-sway 5.5s ease-in-out infinite;
-  transform-origin: 50% 18%;
+  transform-origin: 50% 50%;
+}
+.hero-hud__diver-orient.is-turning .hero-hud__diver {
+  animation: none;
 }
 .hero-hud__wake {
   position: absolute;
-  left: 22px;
+  left: 24px;
   top: -34px;
   width: 10px;
   height: 48px;
@@ -434,6 +449,11 @@ table { border-collapse: collapse; width: 100%; }
   filter: blur(3px);
   opacity: 0.8;
   animation: hero-wake 2.8s ease-in-out infinite;
+}
+.hero-hud__wake--up {
+  top: auto;
+  bottom: -34px;
+  background: linear-gradient(0deg, transparent, rgba(60, 200, 220, 0.4), transparent);
 }
 .hero-hud__bubble {
   position: absolute;
@@ -557,6 +577,7 @@ table { border-collapse: collapse; width: 100%; }
   .hero-hud__diver,
   .hero-hud__wake,
   .hero-hud__bubble { animation: none !important; }
+  .hero-hud__diver-orient { transform: none !important; }
 }
 .hero--short { min-height: 340px; }
 .hero--short .hero-in { padding-block: var(--s-7); }

@@ -1,20 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const MAX_DEPTH = 113;
-const CYCLE_MS = 16000;
+const MIN_DEPTH = 12;
+const DESCEND_MS = 14000;
+const TURN_MS = 2000;
+const ASCEND_MS = 14000;
+const TOTAL_MS = DESCEND_MS + TURN_MS + ASCEND_MS;
 
 const MARKS = [0, 20, 40, 60, 80, 100, 120] as const;
+
+type Phase = "descend" | "turn" | "ascend";
 
 function easeInOutCubic(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-/** Premium hero depth tape + descending CWT diver (desktop HUD). */
+function easeInOutQuad(t: number) {
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
+/** Premium hero depth tape + CWT diver with turnaround (desktop HUD). */
 export function HeroDepthHud() {
   const [depth, setDepth] = useState(18);
   const [progress, setProgress] = useState(0.12);
+  /** 0° = head-down (descent); 180° = head-up (ascent). */
+  const [orientDeg, setOrientDeg] = useState(0);
+  const [phase, setPhase] = useState<Phase>("descend");
   const reduceMotion = useRef(false);
 
   useEffect(() => {
@@ -24,6 +37,8 @@ export function HeroDepthHud() {
     if (reduceMotion.current) {
       setDepth(MAX_DEPTH);
       setProgress(0.72);
+      setOrientDeg(0);
+      setPhase("descend");
       return;
     }
 
@@ -31,14 +46,31 @@ export function HeroDepthHud() {
     const start = performance.now();
 
     const tick = (now: number) => {
-      const elapsed = (now - start) % (CYCLE_MS * 2);
-      // Descend then ascend (one full out-and-back).
-      const half = CYCLE_MS;
-      const goingDown = elapsed < half;
-      const local = goingDown ? elapsed / half : (elapsed - half) / half;
-      const p = goingDown ? easeInOutCubic(local) : easeInOutCubic(1 - local);
-      setProgress(p);
-      setDepth(Math.round(12 + p * (MAX_DEPTH - 12)));
+      const elapsed = (now - start) % TOTAL_MS;
+
+      if (elapsed < DESCEND_MS) {
+        const local = elapsed / DESCEND_MS;
+        const p = easeInOutCubic(local);
+        setPhase("descend");
+        setProgress(p);
+        setOrientDeg(0);
+        setDepth(Math.round(MIN_DEPTH + p * (MAX_DEPTH - MIN_DEPTH)));
+      } else if (elapsed < DESCEND_MS + TURN_MS) {
+        const local = (elapsed - DESCEND_MS) / TURN_MS;
+        const turned = easeInOutQuad(local);
+        setPhase("turn");
+        setProgress(1);
+        setOrientDeg(turned * 180);
+        setDepth(MAX_DEPTH);
+      } else {
+        const local = (elapsed - DESCEND_MS - TURN_MS) / ASCEND_MS;
+        const p = easeInOutCubic(1 - local);
+        setPhase("ascend");
+        setProgress(p);
+        setOrientDeg(180);
+        setDepth(Math.round(MIN_DEPTH + p * (MAX_DEPTH - MIN_DEPTH)));
+      }
+
       frame = requestAnimationFrame(tick);
     };
 
@@ -84,11 +116,18 @@ export function HeroDepthHud() {
       </div>
 
       <div className="hero-hud__traveler" style={{ top: travelerTop }}>
-        <span className="hero-hud__wake" />
+        <span
+          className={`hero-hud__wake${phase === "ascend" ? " hero-hud__wake--up" : ""}`}
+        />
         <span className="hero-hud__bubble hero-hud__bubble--a" />
         <span className="hero-hud__bubble hero-hud__bubble--b" />
         <span className="hero-hud__bubble hero-hud__bubble--c" />
-        <HeroDiverSilhouette className="hero-hud__diver" />
+        <div
+          className={`hero-hud__diver-orient${phase === "turn" ? " is-turning" : ""}`}
+          style={{ transform: `rotate(${orientDeg}deg)` }}
+        >
+          <HeroDiverSilhouette className="hero-hud__diver" />
+        </div>
         <div className="hero-hud__readout">
           <div className="hero-hud__readout-depth">
             <b className="num">{depth}</b>
@@ -110,56 +149,136 @@ export function HeroDepthHud() {
   );
 }
 
+/**
+ * Side-view CWT silhouette, drawn head-down along +Y (depth).
+ * Monofin trails toward surface (top of viewBox); hooded head + mask at bottom.
+ */
 function HeroDiverSilhouette({ className = "" }: { className?: string }) {
+  const uid = useId().replace(/:/g, "");
+  const gBody = `hd-body-${uid}`;
+  const gFin = `hd-fin-${uid}`;
+  const gSuit = `hd-suit-${uid}`;
+
   return (
     <svg
       className={className}
-      viewBox="0 0 56 140"
+      viewBox="0 0 72 180"
       aria-hidden="true"
       focusable="false"
     >
       <defs>
-        <linearGradient id="hd-body" x1="18%" y1="0%" x2="82%" y2="100%">
+        <linearGradient id={gBody} x1="15%" y1="10%" x2="90%" y2="90%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
-          <stop offset="42%" stopColor="#d7eef4" stopOpacity="0.94" />
-          <stop offset="100%" stopColor="#7fb4c2" stopOpacity="0.72" />
+          <stop offset="50%" stopColor="#d2ebf2" stopOpacity="0.94" />
+          <stop offset="100%" stopColor="#7eafbd" stopOpacity="0.82" />
         </linearGradient>
-        <linearGradient id="hd-fin" x1="50%" y1="0%" x2="50%" y2="100%">
-          <stop offset="0%" stopColor="#eaf7fb" stopOpacity="0.7" />
-          <stop offset="100%" stopColor="#3cc8dc" stopOpacity="0.42" />
+        <linearGradient id={gSuit} x1="40%" y1="0%" x2="60%" y2="100%">
+          <stop offset="0%" stopColor="#eef7fa" stopOpacity="0.96" />
+          <stop offset="100%" stopColor="#8fb9c7" stopOpacity="0.88" />
         </linearGradient>
-        <filter id="hd-soft" x="-20%" y="-10%" width="140%" height="120%">
-          <feGaussianBlur stdDeviation="0.35" />
-        </filter>
+        <linearGradient id={gFin} x1="50%" y1="100%" x2="50%" y2="0%">
+          <stop offset="0%" stopColor="#2bb7cc" stopOpacity="0.65" />
+          <stop offset="40%" stopColor="#a8e0ea" stopOpacity="0.8" />
+          <stop offset="100%" stopColor="#f5fcfe" stopOpacity="0.4" />
+        </linearGradient>
       </defs>
-      {/* Head-first CWT — streamlined competition silhouette */}
-      <g filter="url(#hd-soft)">
-        <ellipse cx="28" cy="16" rx="8.2" ry="10" fill="url(#hd-body)" />
-        <path
-          d="M19.5 24c1.5 12 3.1 26 4.1 40h8.8c1-14 2.6-28 4.1-40-2.8-1.8-12.4-1.8-17 0Z"
-          fill="url(#hd-body)"
-        />
-        <path
-          d="M15 32c-7.5 4.5-12.5 8-14 10.5 5 3.5 11.5 5 17.5 3.8M41 32c7.5 4.5 12.5 8 14 10.5-5 3.5-11.5 5-17.5 3.8"
-          fill="none"
-          stroke="url(#hd-body)"
-          strokeWidth="3.6"
-          strokeLinecap="round"
-        />
-        <path
-          d="M23.2 64c.7 14 1.2 26 1.7 36h6.2c.5-10 1-22 1.7-36H23.2Z"
-          fill="url(#hd-body)"
-        />
-        <path
-          d="M18 102c-10 12-15 26-5 33 12-7 17-19 14.5-33H18Zm20 0c10 12 15 26 5 33-12-7-17-19-14.5-33H38Z"
-          fill="url(#hd-fin)"
-        />
-        <path
-          d="M25.5 100h5c1.2 10 2.4 20-2.5 27-4.9-7-3.7-17-2.5-27Z"
-          fill="#e7f6fa"
-          opacity="0.9"
-        />
-      </g>
+
+      {/* Monofin — wide competition blade trailing to surface */}
+      <path
+        d="M36 2C18 10 8 28 10 48c8-5 16-9 26-11 10 2 18 6 26 11 2-20-8-38-26-46Z"
+        fill={`url(#${gFin})`}
+      />
+      <path
+        d="M36 10c-9 5-15 16-14 30 5-3 10-6 14-7 4 1 9 4 14 7 1-14-5-25-14-30Z"
+        fill="#e7f5f9"
+        opacity="0.5"
+      />
+      {/* Fin rail / spine */}
+      <path
+        d="M36 12v36"
+        stroke="#9fd0dc"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+
+      {/* Ankle pocket into monofin */}
+      <path
+        d="M30 44c1 10 1.4 18 1.6 24h9c.2-6 .6-14 1.6-24-2.4-1-8-1-12.2 0Z"
+        fill={`url(#${gSuit})`}
+      />
+
+      {/* Legs (streamlined, together) */}
+      <path
+        d="M28.5 66c1.2 18 1.8 32 2.2 42h10.6c.4-10 1-24 2.2-42-2.6-1.4-12.4-1.4-15 0Z"
+        fill={`url(#${gSuit})`}
+      />
+
+      {/* Hips + torso */}
+      <path
+        d="M24 104c1.8 16 2.8 28 3.2 38h17.6c.4-10 1.4-22 3.2-38-3.6-2.2-20.4-2.2-24 0Z"
+        fill={`url(#${gSuit})`}
+      />
+      {/* Chest highlight */}
+      <path
+        d="M29 106c.9 12 1.4 22 1.7 30h10.6c.3-8 .8-18 1.7-30-2-1-12-1-14 0Z"
+        fill="#ffffff"
+        opacity="0.22"
+      />
+
+      {/* Arms glued in streamline along the flanks (not akimbo) */}
+      <path
+        d="M25.5 108v28"
+        fill="none"
+        stroke={`url(#${gBody})`}
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        opacity="0.95"
+      />
+      <path
+        d="M46.5 108v28"
+        fill="none"
+        stroke={`url(#${gBody})`}
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        opacity="0.95"
+      />
+
+      {/* Neck */}
+      <path
+        d="M32 140c.35 5 .5 8 .65 11h6.7c.15-3 .3-6 .65-11-1.4-.7-6.2-.7-8 0Z"
+        fill={`url(#${gSuit})`}
+      />
+
+      {/* Hood */}
+      <path
+        d="M27 148c1.5-6 5.5-10 9-11 3.5 1 7.5 5 9 11-2.8 2.2-12.4 2.2-18 0Z"
+        fill={`url(#${gBody})`}
+      />
+      {/* Head / face block pointing to depth */}
+      <ellipse cx="36" cy="158" rx="9.5" ry="12" fill={`url(#${gBody})`} />
+      {/* Low-volume mask */}
+      <path
+        d="M28.5 156.5c1.2 4.5 4.2 7.5 7.5 8.2 3.3-.7 6.3-3.7 7.5-8.2-2.4-1.8-10.2-1.8-15 0Z"
+        fill="#08141c"
+        opacity="0.62"
+      />
+      <ellipse cx="36" cy="157.5" rx="5.2" ry="3.6" fill="#8ec9d8" opacity="0.55" />
+      <path
+        d="M33.2 156.2h5.6"
+        stroke="#f2fbfe"
+        strokeWidth="1"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+      {/* Lanyard hint toward the line */}
+      <path
+        d="M27 128H18"
+        stroke="#b7dce6"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        opacity="0.55"
+      />
     </svg>
   );
 }
