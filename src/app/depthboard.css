@@ -421,8 +421,8 @@ table { border-collapse: collapse; width: 100%; }
   position: relative;
   z-index: 2;
   flex: none;
-  width: 58px;
-  height: 146px;
+  width: 62px;
+  height: 148px;
   margin-left: 0;
   display: grid;
   place-items: center;
@@ -431,14 +431,13 @@ table { border-collapse: collapse; width: 100%; }
   transition: none;
 }
 .hero-hud__diver-orient.is-turning {
-  filter: drop-shadow(0 0 16px rgba(60, 200, 220, 0.4));
+  filter: drop-shadow(0 0 12px rgba(60, 200, 220, 0.28));
 }
 .hero-hud__diver {
-  width: 58px;
-  height: 146px;
-  filter:
-    drop-shadow(0 12px 22px rgba(0, 0, 0, 0.55))
-    drop-shadow(0 0 14px rgba(60, 200, 220, 0.3));
+  width: 62px;
+  height: 148px;
+  /* Soft depth shadow only — no ghost glow */
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55));
   animation: hero-diver-sway 5.5s ease-in-out infinite;
   transform-origin: 50% 50%;
 }
